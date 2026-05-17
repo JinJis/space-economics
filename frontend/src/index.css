@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Tailwind v4: extend the default theme with the original brand colors. */
+@theme {
+  --color-ink:    #0f172a;
+  --color-mist:   #f8fafc;
+  --color-accent: #0ea5e9;
+}
+
+/* Custom utilities used throughout the original components. */
+body { background: #f1f5f9; }
+
+.card {
+  background: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.pillon  { background: #0ea5e9; color: #ffffff; }
+.pilloff { background: #e2e8f0; color: #475569; }
+
+.form-num {
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.formula {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}
+
+details > summary {
+  cursor: pointer;
+  user-select: none;
+  list-style: revert;
+}

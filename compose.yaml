@@ -1,0 +1,101 @@
+# Space DC Simulator — three deployment modes share one compose file.
+#
+#   docker compose --profile local up --build
+#       Two containers, hot reload on both sides.  Backend with --reload +
+#       bind-mounted source on :8000; Vite dev server with HMR + bind-mounted
+#       source on :5173.  /api/* is proxied from the Vite container to the
+#       backend over the docker network.  Open http://localhost:5173.
+#       Use this when you're actively editing backend and frontend code.
+#
+#   docker compose --profile dev up --build
+#       Single container, no reload, frontend baked into the image at build
+#       time.  FastAPI serves /api and the built SPA on :8000.  Use this to
+#       smoke-test the production build locally without spinning up Vite.
+#
+#   docker compose --profile prod up --build -d
+#       Single container, multi-worker uvicorn, restart=unless-stopped,
+#       healthcheck enabled.  Frontend baked into the image at build time.
+#       Open http://localhost:8000.
+#
+# Host ports are bound explicitly to 0.0.0.0 so the services are reachable
+# from outside the host (e.g. accessing a VM by its external IP).
+#
+# SQLite (saved scenarios, custom factors, DB overrides) lives on the named
+# volume `backend-data` in every profile, so state survives `down`/rebuild.
+
+name: space-dc
+
+services:
+
+  # -- dev: backend + baked-in SPA, single worker, no reload ------------------
+  backend-dev:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: prod
+    image: space-dc-backend:prod
+    ports:
+      - "0.0.0.0:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - backend-data:/app/backend/data
+    profiles: ["dev"]
+
+  # -- local: backend, source bind-mounted, --reload --------------------------
+  backend-local:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: dev
+    image: space-dc-backend:dev
+    ports:
+      - "0.0.0.0:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app/backend
+      - backend-data:/app/backend/data
+    profiles: ["local"]
+
+  # -- local: Vite HMR server, source bind-mounted ----------------------------
+  frontend-local:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    image: space-dc-frontend:dev
+    ports:
+      - "0.0.0.0:${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      VITE_API_PROXY_TARGET: http://backend-local:8000
+    depends_on:
+      - backend-local
+    profiles: ["local"]
+
+  # -- prod: multi-worker, restart policy, healthcheck ------------------------
+  backend-prod:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: prod
+    image: space-dc-backend:prod
+    ports:
+      - "0.0.0.0:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - backend-data:/app/backend/data
+    restart: unless-stopped
+    command:
+      - python3
+      - -m
+      - uvicorn
+      - backend.app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "${UVICORN_WORKERS:-4}"
+    profiles: ["prod"]
+
+volumes:
+  backend-data:

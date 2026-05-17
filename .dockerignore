@@ -1,0 +1,25 @@
+# Ignore everything that should never enter a build context.
+.git
+.gitignore
+.claude
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+
+# SPA build/cache artifacts (we rebuild inside the image)
+frontend/node_modules
+frontend/dist
+frontend/*.tsbuildinfo
+
+# Local SQLite from host runs — must not ship in the image
+backend/data
+
+# Editor / OS
+.DS_Store
+.idea
+.vscode
+
+# Docs aren't needed at runtime; keep the image small
+*.md
